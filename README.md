@@ -33,6 +33,8 @@ Your files are read on your own computer and never uploaded. Your stacks and pro
 
 I built this for my own Vault build and am sharing it. I fix things when people point them out, but there's no schedule or support promise. If something's wrong or you want it to work differently, fork it and change it; it's all here.
 
+If you publish a fork, please keep a visible credit and link to the original ([vault.romy.io](https://vault.romy.io)) on the page, alongside the license notice.
+
 If it saved you some time, you can [buy me a coffee](https://ko-fi.com/E8R32A64D1).
 
 ## Changing it

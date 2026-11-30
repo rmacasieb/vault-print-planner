@@ -77,6 +77,9 @@ dialog#news h2, dialog#carry h2 { margin: 0 32px 4px 0; font-family: var(--f-dis
 #carry .cnote.small { font-size: 13px; }
 #carry .crow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 #carry .crow input { flex: 1 1 200px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--paper, var(--sheet)); color: var(--ink); font: inherit; font-size: 13px; }
+#carry .cmore { margin: 14px 0 4px; }
+#carry .cmore summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--ink); width: fit-content; }
+#carry .cmore summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 #carry .cmsg { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--ink); min-height: 1.5em; }
 #news .changes b { color: var(--ink); font-weight: 600; }
 .hbtns { display: flex; gap: 8px; }
@@ -595,10 +598,17 @@ details.termfold[open] > summary { color: var(--ink); }
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <dialog id="news" aria-labelledby="newsTitle"><button type="button" class="vclose" id="newsClose" aria-label="Close">&times;</button><h2 id="newsTitle">What’s new</h2><div class="changes"><!--CHANGELOG--></div></dialog>
 <dialog id="carry" aria-labelledby="carryTitle"><button type="button" class="vclose" id="carryClose" aria-label="Close">&times;</button><h2 id="carryTitle">Use this build on another computer</h2>
-<p class="cnote">There are no accounts, and nothing is stored online. Your towers, settings and printed plates are saved in this browser only. To pick up where you left off somewhere else, take this link with you.</p>
-<p class="cnote">Email it to yourself, text it, or bookmark it. Opening it loads this build.</p>
-<div class="crow"><input type="text" id="carryLink" readonly aria-label="Link to this build"><button type="button" class="btn primary" id="carryCopy">Copy link</button></div>
-<p class="cnote small">The link is a snapshot. After you mark more plates printed, copy a new one.</p>
+<p class="cnote">Your build is saved in this browser only. To pick it up somewhere else, take it with you.</p>
+<h3>Save a file</h3>
+<p class="cnote">Put it in iCloud Drive or Dropbox, then open it on any computer.</p>
+<div class="crow"><button type="button" class="btn primary" id="carrySave">Save file</button><button type="button" class="btn" id="carryOpen">Open a file</button><input type="file" id="carryFile" accept=".json,application/json" hidden></div>
+<h3>Or copy a link</h3>
+<p class="cnote">Send it to yourself. Opening it brings up your build.</p>
+<div class="crow"><input type="text" id="carryLink" readonly aria-label="Link to this build"><button type="button" class="btn" id="carryCopy">Copy link</button></div>
+<details class="cmore"><summary>Got a link but not in a browser?</summary>
+<p class="cnote">If you added the planner to your Dock, there's no address bar. Paste the link here instead.</p>
+<div class="crow"><input type="text" id="carryPaste" placeholder="Paste a link" aria-label="Paste a build link" autocomplete="off" spellcheck="false"><button type="button" class="btn" id="carryGo">Open</button></div></details>
+<p class="cnote small">Files and links are a snapshot of right now. Save a new one after you print more.</p>
 <p class="cmsg" id="carryMsg" role="status" aria-live="polite"></p></dialog>
 <dialog id="viewer" aria-label="Part preview"><button type="button" class="vclose" id="viewerClose" aria-label="Close preview">&times;</button><div id="viewerBody" class="vbody"></div></dialog>
 
@@ -1131,9 +1141,9 @@ details.termfold[open] > summary { color: var(--ink); }
   }
   const hasBuild = () => (store.get('towers', []) || []).some(t => (t.levels || []).some(l => l.length)) || (store.get('extras', []) || []).length > 0;
   const dayOf = iso => { const d = new Date(iso); return isNaN(d) ? 'earlier' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
-  function carryApply(d) {
+  function carryApply(d, what = 'link') {
     d = carryCheck(d);
-    if (!d) { say('That build link is damaged or incomplete.'); return false; }
+    if (!d) { say(`That build ${what} is damaged or incomplete.`); return false; }
     const same = CARRY_KEYS.every(k => JSON.stringify(store.get(k, undefined)) === JSON.stringify(d.s[k]));
     if (!same && hasBuild() && !confirm(`Replace the build on this computer with the one saved ${dayOf(d.at)}?`)) return false;
     try {
@@ -1153,19 +1163,45 @@ details.termfold[open] > summary { color: var(--ink); }
   $('carry').addEventListener('click', e => { const r = $('carry').getBoundingClientRect(); if (e.target === $('carry') && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $('carry').close(); });
   $('carryCopy').onclick = async () => {
     const v = $('carryLink').value; if (!v.startsWith('http')) return;
-    try { await navigator.clipboard.writeText(v); say('Link copied. Send it to yourself, or bookmark it.'); }
+    try { await navigator.clipboard.writeText(v); say('Copied. Send it to yourself.'); }
     catch (e) { $('carryLink').select(); say('Press ⌘C or Ctrl+C to copy the link.'); }
   };
+  // The build inside a link's #build=… part (null if it isn't one)
+  async function carryDecode(code) {
+    try {
+      const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+      return JSON.parse(new TextDecoder().decode(await squeeze(Uint8Array.from(bin, ch => ch.charCodeAt(0)), 'in')));
+    } catch (e) { return null; }
+  }
   // Opening a build link: load it, then reload so the page starts from it
   async function carryFromHash() {
     const m = location.hash.match(/^#build=([A-Za-z0-9_-]+)$/); if (!m) return;
-    let d = null;
-    try {
-      const bin = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
-      d = JSON.parse(new TextDecoder().decode(await squeeze(Uint8Array.from(bin, ch => ch.charCodeAt(0)), 'in')));
-    } catch (e) {}
-    if (!carryApply(d)) history.replaceState(null, '', location.pathname + location.search);
+    if (!carryApply(await carryDecode(m[1]))) history.replaceState(null, '', location.pathname + location.search);
   }
+  // A build file: the same snapshot as a link, as plain JSON, so it can live in iCloud Drive or Dropbox and open in the
+  // planner added to the Dock or Home Screen (its own storage, no address bar for a link)
+  $('carrySave').onclick = () => {
+    const d = carrySnapshot(), n = new Date(), day = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }));
+    a.download = `Vault build ${day}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    say(`Saved \u201cVault build ${day}.json\u201d. On the other computer, use Open a file.`);
+  };
+  $('carryOpen').onclick = () => { $('carryFile').value = ''; $('carryFile').click(); };
+  $('carryFile').onchange = async () => {
+    const f = $('carryFile').files[0]; if (!f) return;
+    if (f.size > 5e6) { say('That isn\u2019t a build file: it\u2019s too big.'); return; }
+    let d = null; try { d = JSON.parse(await f.text()); } catch (e) {}
+    carryApply(d, 'file');
+  };
+  $('carryGo').onclick = async () => {
+    const m = $('carryPaste').value.trim().match(/#build=([A-Za-z0-9_-]+)$/);
+    if (!m) { say('That doesn\u2019t look like a build link. It should end in #build= and a long code.'); return; }
+    carryApply(await carryDecode(m[1]));
+  };
+  $('carryPaste').addEventListener('keydown', e => { if (e.key === 'Enter') $('carryGo').click(); });
   carryFromHash();
   window.addEventListener('hashchange', carryFromHash);
   try { const o = sessionStorage.getItem('vpp.opened'); if (o != null) { sessionStorage.removeItem('vpp.opened'); setTimeout(() => toast(`Opened your build saved ${dayOf(o)}.`), 300); } } catch (e) {}

@@ -1,6 +1,6 @@
 // VAULT part rules: turn one configured unit (or a tower's base) into a list of STL files + quantities.
 // Sources: 01_Instructions Manual, 02_Drawer Assembly, 04_Modifications, 05_Mounting (PDFs in the download),
-// plus USSA's own component data (2 springs, 2 geared rails, 2+2 runners per drawer; 2 locks + 2 hinges per case).
+// plus USSA's own component data (2 springs, 2 geared rails, 2+2 runners per 1F drawer and 2 more of each per extra F; 2 locks + 2 hinges per case).
 // Anything not stated in those sources is marked `inferred` with the reason, so the page can flag it.
 (function (root) {
   const FAM_DIR = { S: '01. S Families', M: '02. M Families', L: '03. L Families', XL: '04. XL Families' };
@@ -58,6 +58,10 @@
     const fam = D + DRAWER_FAM_DIR[w] + '/';
     const t = tag ? ' (' + tag + ')' : '';
     const x = inferred ? { inferred } : {};
+    // Runners: a box has one runner channel per side for each F of height, and its module one stopper slot per side for
+    // each (seen in the box and module STLs), so a 2F drawer takes 4 guides, 4 slides and 4 stoppers. USSA's "2 + 2"
+    // is for a 1F drawer.
+    const rn = 2 * h, rnote = h > 1 ? { note: `Two per F of height: this ${h}F box has ${h} runner channels on each side.` } : {};
     if (w === 'XL') {
       if (d >= 6) {
         add('Drawer', 'Drawer box, part 1' + t, fam + `XL${d}/Boxes/XL${d} Box 1F Part 1.stl`, 1, x);
@@ -67,15 +71,15 @@
         add('Drawer', 'Box back panel' + t, fam + `XL${d}/Boxes/XL${d} Back Panel.stl`, 1, x);
       }
       add('Drawer', 'Drawer front (facade)' + t, fam + 'XL Facade 1F.stl', 1, { supports: true, ...x });
-      add('Runners', 'Runner guide' + t, U + `Runners/XL Runners/x${d} Runner Guide XL.stl`, 2, x);
-      add('Runners', 'Runner slide' + t, U + `Runners/XL Runners/x${d} Runner Slide XL.stl`, 2, x);
+      add('Runners', 'Runner guide' + t, U + `Runners/XL Runners/x${d} Runner Guide XL.stl`, rn, { ...rnote, ...x });
+      add('Runners', 'Runner slide' + t, U + `Runners/XL Runners/x${d} Runner Slide XL.stl`, rn, { ...rnote, ...x });
     } else {
       add('Drawer', 'Drawer box' + t, [fam + `${w}${d}/Boxes/${w}${d} Box ${h}F Upd.stl`, fam + `${w}${d}/Boxes/${w}${d} Box ${h}F.stl`], 1, x);
       add('Drawer', 'Drawer front (facade)' + t, fam + `Facades/${w}${h}F (Turn On Supports).stl`, 1, { supports: true, ...x });
-      add('Runners', 'Runner guide' + t, [U + `Runners/S-M-L Runners/x${d} Runner Guide.stl`, U + `Runners/x${d} Runner Guide.stl`], 2, x);
-      add('Runners', 'Runner slide' + t, [U + `Runners/S-M-L Runners/x${d} Runner Slide.stl`, U + `Runners/x${d} Runner Slide.stl`], 2, x);
+      add('Runners', 'Runner guide' + t, [U + `Runners/S-M-L Runners/x${d} Runner Guide.stl`, U + `Runners/x${d} Runner Guide.stl`], rn, { ...rnote, ...x });
+      add('Runners', 'Runner slide' + t, [U + `Runners/S-M-L Runners/x${d} Runner Slide.stl`, U + `Runners/x${d} Runner Slide.stl`], rn, { ...rnote, ...x });
     }
-    add('Runners', 'Runner stopper' + t, U + 'Runners/Runner Stopper.stl', 2, { spare: true, ...x });
+    add('Runners', 'Runner stopper' + t, U + 'Runners/Runner Stopper.stl', rn, { spare: true, ...rnote, ...x });
     if (o.gearedRails) add('Runners', 'Geared rail' + t, U + `Geared Rails/${w} Rails.stl`, 2,
       { note: 'Optional in the manual. Adds locking force; use them if you put more than one box in a 2F/4F module.', ...x });
     if (o.lock === 'hidden') {

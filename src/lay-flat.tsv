@@ -1,4 +1,6 @@
 # Parts that go on the plate laid on another face than USSA exported them (src/overhang-audit.js found an overhang out
-# over air as exported, and none this way). Columns: path, turn (as overhang-audit.js names it), then the part measured
+# over air as exported, or a long bridge that failed in a test print, and none this way). Columns: path, turn (as overhang-audit.js names it), then the part measured
 # that way (bbox dx, dy, dz, volume, footprint a, b, angle; src/measure-stl.js --turn=...), and the file size it was measured on.
 02. SUSTAINERS/05. Universal/Locks/LOCK INNER PART.stl	rx90	23.6	39.6	8.6	3545	23.6	39.7	0.0	796084
+02. SUSTAINERS/05. Universal/Locks/LOCK OUTER PART 1F.stl	rx-90	49.3	50.0	18.2	15864	49.3	50.0	0.0	2798284
+02. SUSTAINERS/05. Universal/Locks/LOCK OUTER PART 2-4F.stl	rx-90	55.3	50.0	18.2	18569	55.3	50.0	0.0	2984884

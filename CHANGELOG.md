@@ -2,8 +2,14 @@
 
 Changes to the Vault Print Planner at [vault.romy.io](https://vault.romy.io), newest first.
 
+## 2026-11-29
+
+- **The case lock's outer part now prints lying on its back.** Standing up as USSA exported it, the top of its pocket is a 30–40 mm bridge over air, which can sag into loops inside the pocket where the inner part slides. On its back there's nothing to bridge, and it prints 18 mm tall instead of 50. Test-printed in both sizes.
+
 ## 2026-11-27
 
+- **Fixed: runners for 2F and 4F drawers.** A taller drawer box has a runner channel on each side for every F of height, so a 2F drawer needs 4 runner guides, 4 slides and 4 stoppers (a 4F, 8 of each). The planner listed 2 of each for every height. Thanks to the YouTube viewer who spotted it.
+- **Save your build as a file:** “Use on another computer” can now save your build to a file and open it again. Keep it in iCloud Drive or Dropbox to pick up on any computer, including the planner added to your Mac’s Dock, which can also open a pasted link.
 - **The case lock's inner part now prints lying flat.** As USSA exported it, it stands up with its top arm hanging out over air, which can fail and turn the plate to spaghetti. On its side it has nothing overhanging. The Bambu Studio project, plate files and STL folders all place it that way.
 
 ## 2026-11-23
