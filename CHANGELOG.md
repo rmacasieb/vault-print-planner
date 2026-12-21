@@ -2,6 +2,10 @@
 
 Changes to the Vault Print Planner at [vault.romy.io](https://vault.romy.io), newest first.
 
+## 2026-12-21
+
+- **Fixed: facade cap counts for larger and taller drawers.** Every drawer front hides one bolt behind the label and leaves the rest exposed, so S 2F/4F, M 1F, L 1F and XL 1F need 3 facade caps each, and M/L 2F/4F need 5 each (S 1F stays 1). The planner previously listed 1 per drawer for every size. Thanks to the YouTube viewer who caught it.
+
 ## 2026-11-29
 
 - **The case lock's outer part now prints lying on its back.** Standing up as USSA exported it, the top of its pocket is a 30–40 mm bridge over air, which can sag into loops inside the pocket where the inner part slides. On its back there's nothing to bridge, and it prints 18 mm tall instead of 50. Test-printed in both sizes.

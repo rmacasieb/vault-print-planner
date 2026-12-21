@@ -53,6 +53,11 @@
     return {};
   }
 
+  // Front-to-box bolts: one per hole in the drawer front, counted in the STLs (Drawer Assembly 6/8 shows the 2 on an S 1F).
+  // S: 2 at 1F, 4 at 2F/4F. M and L: 4 at 1F, 6 at 2F/4F. XL (1F only): 4. L² is two S drawers, XL² an S and an M (both 1F).
+  // One bolt hole sits under the label slot on every drawer front; each remaining hole takes a Facade Cap.
+  const frontBolts = (w, h) => w === 'S' ? (h === 1 ? 2 : 4) : w === 'XL' ? 4 : (h === 1 ? 4 : 6);
+
   // One "drawer insert" = box + facade + lock + runners for a single-width drawer (S, M, L or XL)
   function drawerInsert(add, w, d, h, o, tag, inferred) {
     const fam = D + DRAWER_FAM_DIR[w] + '/';
@@ -92,7 +97,8 @@
     add('Lock', 'Springs (pair)' + t, U + 'Springs.stl', 1, { note: 'One file holds both springs. Fit them flat side up.', spare: true, ...x });
     add('Lock', 'Latch' + t, U + 'Latch.stl', 1, x);
     add('Lock', 'Label' + t, U + 'Label.stl', 1, { note: 'Add your own text with the slicer’s text tool.', ...x });
-    add('Lock', 'Facade cap' + t, U + 'Facade Cap.stl', 1, { spare: true, ...x });
+    const caps = frontBolts(w, h) - 1;
+    add('Lock', 'Facade cap' + t, U + 'Facade Cap.stl', caps, { spare: true, ...(caps > 1 ? { note: `One per exposed front bolt hole (${caps + 1} bolts, minus 1 hidden under the label).` } : {}), ...x });
     if (o.interior === 'gridfinity') {
       const subdir = fam + `${w}${d}/Gridfinity Baseplate/`;
       if (w === 'XL' && d >= 6) {
@@ -311,11 +317,8 @@
     const hw = [];
     const push = (item, qty, why) => qty && hw.push({ item, qty, why });
     if (c.type === 'drawer') {
-      // Front to box: one bolt per hole in the drawer front, counted in the STLs (Drawer Assembly 6/8 shows the 2 on an S 1F).
-      // S: 2 at 1F, 4 at 2F/4F. M and L: 4 at 1F, 6 at 2F/4F. XL (1F only): 4. L² is two S drawers, XL² an S and an M (both 1F).
-      const front = (w, h) => w === 'S' ? (h === 1 ? 2 : 4) : w === 'XL' ? 4 : (h === 1 ? 4 : 6);
-      const sum = (w, hs) => hs.reduce((n, h) => n + front(w, h), 0);
-      const bolts = c.w === 'L2' ? sum('S', drawersOf(c)) + sum('S', drawersOf(c, true)) : c.w === 'XL2' ? front('S', 1) + front('M', 1) : sum(c.w, drawersOf(c));
+      const sum = (w, hs) => hs.reduce((n, h) => n + frontBolts(w, h), 0);
+      const bolts = c.w === 'L2' ? sum('S', drawersOf(c)) + sum('S', drawersOf(c, true)) : c.w === 'XL2' ? frontBolts('S', 1) + frontBolts('M', 1) : sum(c.w, drawersOf(c));
       push('M4 × 14 mm button-head bolt', bolts, 'Drawer front to box');
       if (c.roof === 'grid' && c.topHandle) push('M6 × 50 mm countersunk bolt', 2, 'Roof top handle');
     } else {
